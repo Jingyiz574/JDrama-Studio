@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>日剧 AI 学習室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=Noto+Sans+JP:wght@300;400;500&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root {
+  --ink:       #1c1c1e;
+  --ink-2:     #3a3a3c;
+  --ink-dim:   #636366;
+  --ink-faint: #aeaeb2;
+  --paper:     #f2ede8;
+  --paper-2:   #e8e3dc;
+  --paper-3:   #ddd8d0;
+  --surface:   #faf8f5;
+  --border:    #ccc8c0;
+  --border-2:  #dedad4;
+  --red:       #bf3b30;
+  --green:     #2d7a4f;
+  --radius:    6px;
+  --radius-lg: 12px;
+  --sans:      'Noto Sans JP','Hiragino Kaku Gothic ProN',system-ui,sans-serif;
+  --serif:     'Noto Serif JP','Hiragino Mincho ProN',serif;
+  --mono:      'JetBrains Mono',ui-monospace,monospace;
+  --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
+  --shadow:    0 4px 20px rgba(0,0,0,0.10);
+  --bar-h:     50px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--ink);font-family:var(--sans);font-size:13px;font-weight:300;line-height:1.6;display:flex;flex-direction:column}
+
+/* TOPBAR */
+.topbar{height:var(--bar-h);background:#0f0f10;display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;border-bottom:1px solid #1e1e20;z-index:100}
+.brand{display:flex;align-items:center;gap:9px;white-space:nowrap;font-family:var(--serif);font-weight:300;font-size:15px;color:#f0ece6;letter-spacing:0.07em;flex-shrink:0}
+.brand-dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 10px rgba(191,59,48,0.9),0 0 20px rgba(191,59,48,0.4);flex-shrink:0;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 10px rgba(191,59,48,0.9),0 0 20px rgba(191,59,48,0.4)}50%{box-shadow:0 0 5px rgba(191,59,48,0.5),0 0 10px rgba(191,59,48,0.2)}}
+.brand-sub{font-size:9px;color:#444;letter-spacing:0.18em;font-family:var(--mono);margin-top:1px}
+.sep{width:1px;height:22px;background:#222;flex-shrink:0}
+.spacer{flex:1}
+.tb-group{display:flex;align-items:center;gap:8px}
+.tb-input{height:32px;background:#1a1a1c;border:1px solid #2a2a2e;color:#ccc;border-radius:var(--radius);padding:0 12px;font-family:var(--mono);font-size:11px;outline:none;transition:border-color 0.15s;width:230px}
+.tb-input:focus{border-color:var(--red)}
+.tb-input::placeholder{color:#3a3a3e}
+.tb-link{font-size:10px;color:#555;font-family:var(--mono);text-decoration:none;border-bottom:1px dotted #333;transition:color 0.12s,border-color 0.12s;white-space:nowrap}
+.tb-link:hover{color:var(--red);border-color:var(--red)}
+.key-badge{font-family:var(--mono);font-size:10px;color:#444;padding:2px 8px;border-radius:10px;border:1px solid #2a2a2e;white-space:nowrap;transition:all 0.15s}
+.key-badge.ok{color:#3d9;border-color:#1d5a40;background:rgba(61,153,100,0.08)}
+.kbd-row{display:flex;align-items:center;gap:6px;font-size:10px;color:#3a3a3e;font-family:var(--mono)}
+kbd{background:#1e1e20;border:1px solid #2a2a2e;border-bottom:2px solid #111;padding:1px 6px;border-radius:3px;color:#666;font-family:var(--mono);font-size:10px}
+
+/* MAIN */
+.main{display:flex;flex:1;min-height:0;position:relative}
+
+/* LEFT */
+.left{flex:1;min-width:200px;display:flex;flex-direction:column;background:#0a0a0b;position:relative;overflow:hidden}
+.video-zoom-wrap{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;cursor:grab}
+.video-zoom-wrap.grabbing{cursor:grabbing}
+.video-inner{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;transform-origin:center center}
+#video{max-width:100%;max-height:100%;display:block;object-fit:contain;background:#0a0a0b}
+.zoom-badge{position:absolute;bottom:44px;left:12px;background:rgba(0,0,0,0.65);color:#fff;font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:4px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:10}
+.zoom-badge.show{opacity:1}
+.drop-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0a0b;color:#333;text-align:center;padding:40px;z-index:20}
+.drop-overlay.hidden{display:none}
+.drop-overlay.dragover{outline:1px solid var(--red);outline-offset:-10px}
+.drop-icon{width:56px;height:56px;border:1px solid #1e1e1e;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.drop-icon svg{width:22px;height:22px;color:#2a2a2a}
+.drop-title{font-family:var(--serif);font-size:17px;color:#333;letter-spacing:0.06em;margin-bottom:8px}
+.drop-sub{font-size:11px;color:#252525;line-height:2.2;margin-bottom:24px}
+.btn-pick{background:transparent;border:1px solid #252525;color:#444;font-size:11px;letter-spacing:0.08em;padding:8px 22px;cursor:pointer;border-radius:var(--radius);transition:all 0.15s;font-family:var(--sans)}
+.btn-pick:hover{border-color:var(--red);color:var(--red)}
+.player-bar{background:#0e0e10;border-top:1px solid #1a1a1c;flex-shrink:0;user-select:none}
+.progress-row{padding:6px 12px 0;cursor:pointer}
+.progress-track{position:relative;height:4px;background:#222;border-radius:2px;overflow:visible}
+.progress-track:hover{height:6px;margin-top:-1px}
+.progress-buf{position:absolute;inset:0;background:#333;border-radius:2px;width:0}
+.progress-fill{position:absolute;top:0;left:0;height:100%;background:var(--red);border-radius:2px;width:0;transition:width 0.1s linear}
+.progress-thumb{position:absolute;top:50%;right:0;width:12px;height:12px;background:#fff;border-radius:50%;transform:translate(50%,-50%);opacity:0;transition:opacity 0.15s;box-shadow:0 1px 4px rgba(0,0,0,0.5)}
+.progress-track:hover .progress-thumb{opacity:1}
+.controls-row{display:flex;align-items:center;gap:6px;padding:4px 8px 6px}
+.ctrl-btn{width:28px;height:28px;background:transparent;border:none;color:#666;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:4px;transition:color 0.12s,background 0.12s;flex-shrink:0}
+.ctrl-btn:hover{color:#ccc;background:#1a1a1c}
+.ctrl-btn svg{width:14px;height:14px}
+.ctrl-time{font-family:var(--mono);font-size:10px;color:#555;white-space:nowrap;flex-shrink:0}
+.ctrl-fname{font-family:var(--mono);font-size:10px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.ctrl-hint{font-size:10px;color:#2a2a2a;font-family:var(--mono);white-space:nowrap;flex-shrink:0}
+.ctrl-spacer{flex:1;min-width:8px}
+.vol-wrap{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.vol-slider{-webkit-appearance:none;width:64px;height:3px;background:#2a2a2a;border-radius:2px;outline:none;cursor:pointer}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;background:#666;border-radius:50%;cursor:pointer}
+.vol-slider::-webkit-slider-thumb:hover{background:#ccc}
+.zoom-pct{font-family:var(--mono);font-size:10px;color:#333;white-space:nowrap;min-width:36px;text-align:right;flex-shrink:0}
+
+/* RESIZE */
+.resize-handle{width:5px;flex-shrink:0;background:transparent;cursor:col-resize;position:relative;z-index:50}
+.resize-handle::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:1px;height:40px;background:#1e1e20;border-radius:1px;transition:background 0.15s,height 0.15s}
+.resize-handle:hover::after,.resize-handle.dragging::after{background:var(--red);height:60px}
+
+/* RIGHT PANEL */
+.right{width:420px;flex-shrink:0;background:var(--paper);display:flex;flex-direction:column;overflow:hidden;transition:width 0.2s cubic-bezier(0.4,0,0.2,1)}
+.right.collapsed{width:0 !important}
+.panel-hdr{height:46px;background:var(--paper-2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0}
+.panel-title{font-family:var(--serif);font-size:13px;letter-spacing:0.06em;color:var(--ink);flex:1}
+.icon-btn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;border-radius:var(--radius);color:var(--ink-faint);cursor:pointer;transition:all 0.12s}
+.icon-btn:hover{background:var(--paper-3);color:var(--ink);border-color:var(--border)}
+.icon-btn svg{width:15px;height:15px}
+.tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--paper-2)}
+.tab{flex:1;text-align:center;padding:9px 0;font-size:11px;letter-spacing:0.07em;color:var(--ink-faint);cursor:pointer;border-bottom:2px solid transparent;user-select:none;font-family:var(--sans);transition:color 0.12s}
+.tab.active{color:var(--ink);border-bottom-color:var(--red)}
+.tab-badge{display:inline-block;margin-left:5px;font-size:9px;font-family:var(--mono);background:var(--paper-3);border-radius:8px;padding:1px 5px;color:var(--ink-dim)}
+.panes{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane{flex:1;display:none;flex-direction:column;min-height:0}
+.pane.active{display:flex}
+
+/* SHOT STRIP */
+.shot-strip{padding:10px 12px;border-bottom:1px solid var(--border-2);background:var(--paper-2);flex-shrink:0}
+.shot-empty-txt{text-align:center;padding:10px 0;color:var(--ink-faint);font-size:11px;letter-spacing:0.04em}
+.shot-strip img{max-width:100%;max-height:120px;display:block;margin:0 auto;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.shot-meta{font-family:var(--mono);font-size:9px;color:var(--ink-faint);text-align:center;margin-top:5px}
+
+/* CHAT */
+.chat-scroll{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:4px}
+.chat-zero{margin:auto;text-align:center;color:var(--ink-faint);font-size:12px;line-height:2.4;font-family:var(--serif);padding:30px 20px}
+.chat-zero .k{font-family:var(--mono);font-size:11px;color:var(--ink);background:var(--paper-3);border:1px solid var(--border);padding:1px 7px;border-radius:4px}
+.msg-group{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.msg-group.user{align-items:flex-end}
+.msg-group.assistant{align-items:flex-start}
+.msg-label{font-family:var(--mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);padding:0 4px;margin-bottom:3px}
+.msg-group.assistant .msg-label{color:var(--red)}
+.bubble{max-width:92%;padding:10px 13px;border-radius:var(--radius-lg);font-size:12.5px;line-height:1.75}
+.msg-group.user .bubble{background:var(--ink);color:#f0ece6;border-radius:var(--radius-lg) var(--radius-lg) 4px var(--radius-lg)}
+.msg-group.assistant .bubble{background:var(--surface);color:var(--ink);border:1px solid var(--border-2);border-radius:var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;box-shadow:var(--shadow-sm)}
+.bubble img.shot-thumb{max-width:100%;max-height:100px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);margin-bottom:6px;display:block}
+.msg-group.assistant .bubble img.shot-thumb{border-color:var(--border)}
+.bubble p{margin:5px 0}.bubble p:first-child{margin-top:0}.bubble p:last-child{margin-bottom:0}
+.bubble h1,.bubble h2,.bubble h3,.bubble h4{font-family:var(--serif);font-size:13px;font-weight:400;color:var(--red);margin:10px 0 4px;letter-spacing:0.04em}
+.bubble ul,.bubble ol{padding-left:16px;margin:5px 0}
+.bubble li{margin:2px 0}
+.bubble strong{font-weight:500;color:var(--ink)}
+.bubble code{font-family:var(--mono);font-size:11px;background:var(--paper-3);border:1px solid var(--border);padding:0 4px;border-radius:3px;color:var(--red)}
+.bubble pre{background:var(--paper-3);border:1px solid var(--border);padding:9px;border-radius:var(--radius);overflow-x:auto;margin:7px 0}
+.bubble pre code{background:none;border:none;padding:0;color:var(--ink)}
+.bubble blockquote{border-left:2px solid var(--red);padding-left:10px;color:var(--ink-dim);margin:5px 0}
+.streaming::after{content:'▋';color:var(--red);animation:blink 1s steps(2) infinite;font-size:12px;line-height:1}
+@keyframes blink{to{opacity:0}}
+.bubble-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid var(--border);color:var(--ink-dim);border-radius:20px;padding:3px 10px;font-size:10px;font-family:var(--sans);letter-spacing:0.04em;cursor:pointer;transition:all 0.12s}
+.chip:hover{border-color:var(--ink-dim);color:var(--ink);background:var(--paper-3)}
+.chip.done{color:var(--green);border-color:var(--green);background:rgba(45,122,79,0.06)}
+
+/* INPUT */
+.input-area{padding:10px 12px 12px;border-top:1px solid var(--border);background:var(--paper-2);flex-shrink:0}
+.input-box{display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px 8px 8px 14px;box-shadow:var(--shadow-sm);transition:border-color 0.15s}
+.input-box:focus-within{border-color:var(--ink-dim)}
+#promptTxt{flex:1;background:transparent;border:none;color:var(--ink);font-family:var(--sans);font-size:13px;font-weight:300;resize:none;outline:none;line-height:1.5;min-height:22px;max-height:140px;overflow-y:auto;padding:2px 0}
+#promptTxt::placeholder{color:var(--ink-faint)}
+.send-btn{width:34px;height:34px;border-radius:8px;border:none;background:var(--ink);color:#f5f2ee;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.12s,transform 0.1s}
+.send-btn:hover{background:var(--ink-2)}
+.send-btn:active{transform:scale(0.93)}
+.send-btn:disabled{background:var(--border);cursor:not-allowed}
+.send-btn svg{width:16px;height:16px}
+.input-hint{font-size:10px;color:var(--ink-faint);text-align:center;margin-top:6px;font-family:var(--mono);letter-spacing:0.04em}
+
+/* NOTES */
+.notes-toolbar{height:40px;padding:0 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);background:var(--paper-2);flex-shrink:0}
+.notes-toolbar .sp{flex:1}
+.save-label{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+#notes{flex:1;width:100%;background:var(--paper);border:none;color:var(--ink);padding:14px 16px;font-size:13px;font-family:var(--sans);font-weight:300;resize:none;outline:none;line-height:1.85}
+#notes::placeholder{color:var(--ink-faint)}
+
+/* FLOAT + TOAST */
+.float-open{position:fixed;top:60px;right:12px;z-index:200;background:var(--ink);color:#f0ece6;border:none;border-radius:var(--radius);padding:6px 14px;font-size:11px;font-family:var(--sans);letter-spacing:0.06em;cursor:pointer;box-shadow:var(--shadow);display:none}
+.float-open.show{display:block}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:#f5f2ee;padding:8px 18px;border-radius:var(--radius);font-size:12px;font-family:var(--sans);letter-spacing:0.03em;opacity:0;pointer-events:none;transition:all 0.2s ease;z-index:9999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--red)}.toast.ok{background:var(--green)}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--paper-3)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <div><div>日剧 AI 学習室</div><div class="brand-sub">JDRAMA STUDIO</div></div>
+  </div>
+  <div class="sep"></div>
+<div class="tb-group">
+    <input id="apiKeyInput" type="password" class="tb-input" placeholder="粘贴 OpenAI API Key (sk-...)" autocomplete="off" spellcheck="false"/>
+    <a class="tb-link" href="https://platform.openai.com/api-keys" target="_blank">获取 Key →</a>
+    <span class="key-badge" id="keyBadge">未设置</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="kbd-row">截图<kbd>S</kbd>&nbsp;播放<kbd>Space</kbd>&nbsp;面板<kbd>\</kbd>&nbsp;缩放<kbd>滚轮</kbd>&nbsp;重置<kbd>Ctrl+0</kbd></div>
+</div>
+
+<div class="main">
+  <div class="left" id="leftCol">
+    <div class="video-zoom-wrap" id="zoomWrap">
+      <div class="video-inner" id="videoInner">
+        <video id="video" preload="metadata"></video>
+      </div>
+      <div class="drop-overlay" id="dropOverlay">
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+            <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" opacity="0.2"/>
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        </div>
+        <div class="drop-title">ビデオをドロップ</div>
+        <div class="drop-sub">拖拽视频到此处，或点击选择文件<br>支持 MP4 · MKV · WebM 等本地格式</div>
+        <button class="btn-pick" id="openBtn">選択ファイル</button>
+        <input type="file" id="fileInput" accept="video/*" style="display:none">
+      </div>
+      <div class="zoom-badge" id="zoomBadge">100%</div>
+    </div>
+    <!-- Custom player bar — outside zoom transform so it never gets clipped -->
+    <div class="player-bar" id="playerBar">
+      <!-- Progress row -->
+      <div class="progress-row">
+        <div class="progress-track" id="progressTrack">
+          <div class="progress-buf" id="progressBuf"></div>
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-thumb" id="progressThumb"></div>
+        </div>
+      </div>
+      <!-- Controls row -->
+      <div class="controls-row">
+        <button class="ctrl-btn" id="playBtn" title="播放/暂停 (Space)">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21"/></svg>
+          <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+        <button class="ctrl-btn" id="backBtn" title="后退5秒 (←)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/><text x="9" y="14" font-size="6" fill="currentColor" stroke="none" font-family="monospace">5</text></svg>
+        </button>
+        <button class="ctrl-btn" id="fwdBtn" title="前进5秒 (→)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.49-4"/><text x="9" y="14" font-size="6" fill="currentColor" stroke="none" font-family="monospace">5</text></svg>
+        </button>
+        <span class="ctrl-time" id="vTime">00:00 / 00:00</span>
+        <div class="ctrl-spacer"></div>
+        <span class="ctrl-fname" id="vName">— 未加载视频 —</span>
+        <div class="ctrl-spacer"></div>
+        <span class="ctrl-hint">缩放 <kbd style="background:#1e1e20;border:1px solid #333;border-bottom:2px solid #111;padding:1px 5px;border-radius:3px;color:#666;font-family:var(--mono);font-size:9px">滚轮</kbd> &nbsp; 重置 <kbd style="background:#1e1e20;border:1px solid #333;border-bottom:2px solid #111;padding:1px 5px;border-radius:3px;color:#666;font-family:var(--mono);font-size:9px">Ctrl+0</kbd></span>
+        <div class="vol-wrap">
+          <button class="ctrl-btn" id="muteBtn" title="静音">
+            <svg id="iconVol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <svg id="iconMute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+          <input type="range" id="volSlider" class="vol-slider" min="0" max="1" step="0.05" value="1">
+        </div>
+        <span class="zoom-pct" id="zoomPct">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="resize-handle" id="resizeHandle"></div>
+
+  <aside class="right" id="rightPanel">
+    <div class="panel-hdr">
+      <span class="panel-title">AI 学習アシスタント</span>
+      <button class="icon-btn" id="clearBtn" title="清空对话">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      </button>
+      <button class="icon-btn" id="collapseBtn" title="收起面板">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-pane="chat">対話 <span class="tab-badge" id="chatBadge">0</span></div>
+      <div class="tab" data-pane="notes">筆記 <span class="tab-badge" id="noteBadge">0</span></div>
+    </div>
+
+    <div class="panes">
+      <div class="pane active" data-pane="chat">
+        <div class="shot-strip" id="shotStrip">
+          <div class="shot-empty-txt">按 <span style="font-family:var(--mono);color:var(--red)">S</span> 截取当前画面，截图将附加到下一条消息</div>
+        </div>
+        <div class="chat-scroll" id="chatScroll">
+          <div class="chat-zero" id="chatZero">
+            播放视频，遇到不懂的句子<br>
+            按 <span class="k">S</span> 截图后确认提示词发送<br>
+            或直接在下方输入任意问题
+          </div>
+        </div>
+        <div class="input-area">
+          <div class="input-box">
+            <textarea id="promptTxt" rows="1" placeholder="输入问题，或按 S 截图后发送…"></textarea>
+            <button class="send-btn" id="sendBtn" title="发送 (Enter)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </div>
+          <div class="input-hint">Enter 发送 · Shift+Enter 换行 · 截图后自动填入默认提示词</div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="notes">
+        <div class="notes-toolbar">
+          <button class="chip" id="exportBtn">导出 .md</button>
+          <button class="chip" id="clearNotesBtn">清空</button>
+          <div class="sp"></div>
+          <span class="save-label" id="saveLabel">已保存</span>
+        </div>
+        <textarea id="notes" placeholder="# 学習メモ&#10;&#10;点击 AI 回复下方「加入笔记」自动追加，&#10;或在此处自由输入。内容自动保存到本地。"></textarea>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<button class="float-open" id="floatBtn">AI 面板</button>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const E = {
+  apiKeyInput:$('#apiKeyInput'),keyBadge:$('#keyBadge'),
+  video:$('#video'),zoomWrap:$('#zoomWrap'),videoInner:$('#videoInner'),
+  dropOverlay:$('#dropOverlay'),fileInput:$('#fileInput'),openBtn:$('#openBtn'),
+  vName:$('#vName'),vTime:$('#vTime'),
+  playBtn:$('#playBtn'),backBtn:$('#backBtn'),fwdBtn:$('#fwdBtn'),
+  progressTrack:$('#progressTrack'),progressFill:$('#progressFill'),progressThumb:$('#progressThumb'),progressBuf:$('#progressBuf'),
+  muteBtn:$('#muteBtn'),volSlider:$('#volSlider'),iconPlay:$('#iconPlay'),iconPause:$('#iconPause'),iconVol:$('#iconVol'),iconMute:$('#iconMute'),
+  zoomBadge:$('#zoomBadge'),zoomPct:$('#zoomPct'),
+  resizeHandle:$('#resizeHandle'),rightPanel:$('#rightPanel'),
+  collapseBtn:$('#collapseBtn'),floatBtn:$('#floatBtn'),clearBtn:$('#clearBtn'),
+  shotStrip:$('#shotStrip'),chatScroll:$('#chatScroll'),chatZero:$('#chatZero'),
+  promptTxt:$('#promptTxt'),sendBtn:$('#sendBtn'),chatBadge:$('#chatBadge'),
+  notes:$('#notes'),noteBadge:$('#noteBadge'),saveLabel:$('#saveLabel'),
+  exportBtn:$('#exportBtn'),clearNotesBtn:$('#clearNotesBtn'),toast:$('#toast'),
+};
+
+const P='jd3_'; const mem={};
+const ls={
+  get(k){try{return localStorage.getItem(P+k)}catch{return mem[k]??null}},
+  set(k,v){try{localStorage.setItem(P+k,v)}catch{mem[k]=v}},
+};
+
+let currentShot=null,chatMsgCount=0,isStreaming=false;
+
+function getKey(){return(E.apiKeyInput.value||'').trim()||ls.get('apikey')||''}
+function updateKeyBadge(){
+  const ok=!!getKey();
+  E.keyBadge.textContent=ok?'已设置 ✓':'未设置';
+  E.keyBadge.className='key-badge'+(ok?' ok':'');
+}
+E.apiKeyInput.addEventListener('input',()=>{ls.set('apikey',E.apiKeyInput.value.trim());updateKeyBadge();updateKeyBadge();});
+updateKeyBadge();
+E.apiKeyInput.value=ls.get('apikey')||'';
+let toastT;
+function toast(msg,type=''){
+  E.toast.textContent=msg;
+  E.toast.className='toast show'+(type?' '+type:'');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>E.toast.className='toast',2400);
+}
+
+/* VIDEO */
+function loadVideo(file){
+  if(!file?.type.startsWith('video/')){toast('请选择视频文件','err');return;}
+  E.video.src=URL.createObjectURL(file);
+  E.video.play().catch(()=>{});
+  E.vName.textContent=file.name;
+  E.dropOverlay.classList.add('hidden');
+  resetZoom();
+}
+E.openBtn.addEventListener('click',e=>{e.stopPropagation();E.fileInput.click();});
+E.fileInput.addEventListener('change',e=>{if(e.target.files[0])loadVideo(e.target.files[0]);});
+['dragenter','dragover'].forEach(ev=>E.zoomWrap.addEventListener(ev,e=>{e.preventDefault();E.dropOverlay.classList.add('dragover');}));
+['dragleave','drop'].forEach(ev=>E.zoomWrap.addEventListener(ev,e=>{e.preventDefault();E.dropOverlay.classList.remove('dragover');}));
+E.zoomWrap.addEventListener('drop',e=>{if(e.dataTransfer.files[0])loadVideo(e.dataTransfer.files[0]);});
+function fmt(t){if(!isFinite(t))return'00:00';return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
+/* ── Custom player controls ── */
+function updatePlayIcon(){
+  const p=E.video.paused;
+  E.iconPlay.style.display=p?'':'none';
+  E.iconPause.style.display=p?'none':'';
+}
+function updateProgress(){
+  if(!E.video.duration)return;
+  const pct=(E.video.currentTime/E.video.duration)*100;
+  E.progressFill.style.width=pct+'%';
+  E.progressThumb.style.right=(100-pct)+'%'; // reposition via fill width
+  E.vTime.textContent=fmt(E.video.currentTime)+' / '+fmt(E.video.duration);
+}
+function updateBuffer(){
+  if(!E.video.duration||!E.video.buffered.length)return;
+  const pct=(E.video.buffered.end(E.video.buffered.length-1)/E.video.duration)*100;
+  E.progressBuf.style.width=pct+'%';
+}
+function seekTo(e){
+  if(!E.video.duration)return;
+  const rect=E.progressTrack.getBoundingClientRect();
+  const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  E.video.currentTime=ratio*E.video.duration;
+}
+
+E.video.addEventListener('timeupdate',updateProgress);
+E.video.addEventListener('progress',updateBuffer);
+E.video.addEventListener('durationchange',updateProgress);
+E.video.addEventListener('play',updatePlayIcon);
+E.video.addEventListener('pause',updatePlayIcon);
+
+E.playBtn.addEventListener('click',()=>E.video.paused?E.video.play():E.video.pause());
+E.backBtn.addEventListener('click',()=>{E.video.currentTime=Math.max(0,E.video.currentTime-5);});
+E.fwdBtn.addEventListener('click',()=>{E.video.currentTime=Math.min(E.video.duration||0,E.video.currentTime+5);});
+
+// Progress scrubbing
+let isScrubbing=false;
+E.progressTrack.addEventListener('mousedown',e=>{isScrubbing=true;seekTo(e);e.preventDefault();});
+window.addEventListener('mousemove',e=>{if(isScrubbing)seekTo(e);});
+window.addEventListener('mouseup',()=>{isScrubbing=false;});
+
+// Volume
+E.muteBtn.addEventListener('click',()=>{
+  E.video.muted=!E.video.muted;
+  E.iconVol.style.display=E.video.muted?'none':'';
+  E.iconMute.style.display=E.video.muted?'':'none';
+});
+E.volSlider.addEventListener('input',()=>{E.video.volume=parseFloat(E.volSlider.value);});
+
+/* ZOOM */
+let zoom=1,panX=0,panY=0,isPanning=false,panSX=0,panSY=0,panOX=0,panOY=0,zbTimer;
+function applyTransform(){E.videoInner.style.transform=`scale(${zoom}) translate(${panX}px,${panY}px)`}
+function showZoomBadge(){
+  E.zoomBadge.textContent=Math.round(zoom*100)+'%'; E.zoomPct.textContent=Math.round(zoom*100)+'%';
+  E.zoomBadge.classList.add('show');
+  clearTimeout(zbTimer);
+  zbTimer=setTimeout(()=>E.zoomBadge.classList.remove('show'),1200);
+}
+function resetZoom(){zoom=1;panX=0;panY=0;applyTransform();showZoomBadge();}
+E.zoomWrap.addEventListener('wheel',e=>{
+  if(!E.video.src)return;
+  e.preventDefault();
+  zoom=Math.min(5,Math.max(1,zoom+(e.deltaY<0?0.12:-0.12)));
+  if(zoom===1){panX=0;panY=0;}
+  applyTransform();showZoomBadge();
+},{passive:false});
+E.zoomWrap.addEventListener('mousedown',e=>{
+  if(zoom<=1||e.button!==0)return;
+  isPanning=true;panSX=e.clientX;panSY=e.clientY;panOX=panX;panOY=panY;
+  E.zoomWrap.classList.add('grabbing');e.preventDefault();
+});
+window.addEventListener('mousemove',e=>{
+  if(!isPanning)return;
+  panX=panOX+(e.clientX-panSX)/zoom;panY=panOY+(e.clientY-panSY)/zoom;applyTransform();
+});
+window.addEventListener('mouseup',()=>{isPanning=false;E.zoomWrap.classList.remove('grabbing');});
+
+/* RESIZE */
+let isResizing=false,rSX=0,rSW=0;
+E.resizeHandle.addEventListener('mousedown',e=>{
+  if(E.rightPanel.classList.contains('collapsed'))return;
+  isResizing=true;rSX=e.clientX;rSW=E.rightPanel.offsetWidth;
+  E.resizeHandle.classList.add('dragging');
+  document.body.style.cursor='col-resize';document.body.style.userSelect='none';
+  e.preventDefault();
+});
+window.addEventListener('mousemove',e=>{
+  if(!isResizing)return;
+  const w=Math.min(700,Math.max(300,rSW+(rSX-e.clientX)));
+  E.rightPanel.style.width=w+'px';
+});
+window.addEventListener('mouseup',()=>{
+  if(!isResizing)return;
+  isResizing=false;E.resizeHandle.classList.remove('dragging');
+  document.body.style.cursor='';document.body.style.userSelect='';
+});
+
+/* PANEL */
+function setCollapsed(c){E.rightPanel.classList.toggle('collapsed',c);E.floatBtn.classList.toggle('show',c);ls.set('col',c?'1':'0');}
+if(ls.get('col')==='1')setCollapsed(true);
+E.collapseBtn.addEventListener('click',()=>setCollapsed(true));
+E.floatBtn.addEventListener('click',()=>setCollapsed(false));
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    const name=tab.dataset.pane;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===tab));
+    document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.dataset.pane===name));
+  });
+});
+
+/* SCREENSHOT */
+function captureFrame(){
+  if(!E.video.src||E.video.readyState<2){toast('请先加载视频','err');return null;}
+  const w=E.video.videoWidth,h=E.video.videoHeight;
+  if(!w||!h){toast('视频尚未就绪','err');return null;}
+  const MAX=1280,scale=Math.min(1,MAX/Math.max(w,h));
+  const cw=Math.round(w*scale),ch=Math.round(h*scale);
+  const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;
+  try{canvas.getContext('2d').drawImage(E.video,0,0,cw,ch);}
+  catch{toast('截图失败（跨域限制）','err');return null;}
+  const dataUrl=canvas.toDataURL('image/jpeg',0.85);
+  return{dataUrl,base64:dataUrl.split(',')[1],mediaType:'image/jpeg',time:E.video.currentTime};
+}
+function updateShotStrip(shot){
+  E.shotStrip.innerHTML='';
+  const img=document.createElement('img');img.src=shot.dataUrl;E.shotStrip.appendChild(img);
+  const meta=document.createElement('div');meta.className='shot-meta';
+  meta.textContent=`${fmt(shot.time)} · ${(shot.base64.length/1024).toFixed(0)} KB · 将附加到下一条消息`;
+  E.shotStrip.appendChild(meta);
+}
+function takeShot(){
+  if(!getKey()){toast('请先填入 API Key','err');setCollapsed(false);E.apiKeyInput.focus();return;}
+  E.video.pause();
+  const shot=captureFrame();if(!shot)return;
+  currentShot=shot;
+  updateShotStrip(shot);
+  setCollapsed(false);
+  document.querySelector('.tab[data-pane="chat"]').click();
+  if(!E.promptTxt.value.trim()){
+    E.promptTxt.value='请解析这段日语字幕：分析语法结构、词汇含义、语气和使用场景。请用中文回答。';
+    E.promptTxt.select();
+  }
+  E.promptTxt.focus();
+  toast('截图完成 · 确认提示词后按 Enter 发送','ok');
+}
+
+/* CHAT */
+function removeZero(){const z=E.chatScroll.querySelector('.chat-zero');if(z)z.remove();}
+function addUserMsg(text,shotDataUrl){
+  removeZero();
+  const g=document.createElement('div');g.className='msg-group user';
+  const lbl=document.createElement('div');lbl.className='msg-label';lbl.textContent='あなた';g.appendChild(lbl);
+  const b=document.createElement('div');b.className='bubble';
+  if(shotDataUrl){const img=document.createElement('img');img.className='shot-thumb';img.src=shotDataUrl;b.appendChild(img);}
+  const t=document.createElement('div');t.textContent=text;b.appendChild(t);
+  g.appendChild(b);E.chatScroll.appendChild(g);
+  E.chatScroll.scrollTop=E.chatScroll.scrollHeight;
+  chatMsgCount++;E.chatBadge.textContent=chatMsgCount;
+}
+function addAssistantMsg(){
+  removeZero();
+  const g=document.createElement('div');g.className='msg-group assistant';
+  const lbl=document.createElement('div');lbl.className='msg-label';lbl.textContent='AI';g.appendChild(lbl);
+  const b=document.createElement('div');b.className='bubble streaming';
+  g.appendChild(b);E.chatScroll.appendChild(g);
+  E.chatScroll.scrollTop=E.chatScroll.scrollHeight;
+  chatMsgCount++;E.chatBadge.textContent=chatMsgCount;
+  return{group:g,bubble:b};
+}
+function addChips(group,getText){
+  const actions=document.createElement('div');actions.className='bubble-actions';
+  const nb=document.createElement('button');nb.className='chip';nb.textContent='加入笔记';
+  nb.onclick=()=>{appendNote(getText());nb.textContent='✓ 已加入';nb.classList.add('done');setTimeout(()=>{nb.textContent='加入笔记';nb.classList.remove('done');},1500);};
+  const cb=document.createElement('button');cb.className='chip';cb.textContent='复制';
+  cb.onclick=async()=>{try{await navigator.clipboard.writeText(getText());cb.textContent='✓';setTimeout(()=>cb.textContent='复制',1400);}catch{toast('复制失败','err');}};
+  actions.appendChild(nb);actions.appendChild(cb);group.appendChild(actions);
+}
+
+/* SEND */
+async function doSend(){
+  if(isStreaming)return;
+  if(!getKey()){toast('请先填入 API Key','err');return;}
+  const prompt=E.promptTxt.value.trim();
+  if(!prompt&&!currentShot){toast('请输入问题或先截图','err');return;}
+  const shot=currentShot,text=prompt||'请解析这段日语字幕。';
+  E.promptTxt.value='';E.promptTxt.style.height='';
+  currentShot=null;
+  E.shotStrip.innerHTML='<div class="shot-empty-txt">按 <span style="font-family:var(--mono);color:var(--red)">S</span> 截取当前画面，截图将附加到下一条消息</div>';
+  addUserMsg(text,shot?.dataUrl||null);
+  const{group,bubble}=addAssistantMsg();
+  isStreaming=true;E.sendBtn.disabled=true;
+  let aiText='';
+  const onDelta=chunk=>{aiText+=chunk;bubble.innerHTML=marked.parse(aiText);bubble.classList.add('streaming');E.chatScroll.scrollTop=E.chatScroll.scrollHeight;};
+  try{
+    await callChatGPT(getKey(),shot,text,onDelta);
+    bubble.classList.remove('streaming');
+    if(!aiText)bubble.innerHTML='<em style="color:var(--ink-faint)">（无内容返回）</em>';
+    else addChips(group,()=>aiText);
+  }catch(err){
+    bubble.classList.remove('streaming');
+    bubble.innerHTML=`<span style="color:var(--red)">❌ ${err.message}</span>`;
+    toast('调用失败','err');console.error(err);
+  }finally{isStreaming=false;E.sendBtn.disabled=false;E.chatScroll.scrollTop=E.chatScroll.scrollHeight;}
+}
+E.sendBtn.addEventListener('click',doSend);
+E.promptTxt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend();}});
+E.promptTxt.addEventListener('input',()=>{E.promptTxt.style.height='auto';E.promptTxt.style.height=Math.min(E.promptTxt.scrollHeight,140)+'px';});
+
+/* API CALLS */
+async function callChatGPT(key,shot,prompt,onDelta){
+  const userContent=shot
+    ?[{type:'image_url',image_url:{url:shot.dataUrl,detail:'high'}},{type:'text',text:prompt}]
+    :prompt;
+  const res=await fetch('https://api.openai.com/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({model:'gpt-4o',stream:true,messages:[{role:'user',content:userContent}]}),
+  });
+  if(!res.ok)throw new Error(`ChatGPT ${res.status}: ${await res.text()}`);
+  await readSSE(res,data=>{
+    const evt=JSON.parse(data);
+    const d=evt.choices?.[0]?.delta?.content;
+    if(typeof d==='string')onDelta(d);
+    if(evt.error)throw new Error(evt.error.message||'error');
+  });
+}
+async function readSSE(res,handle){
+  const reader=res.body.getReader();const dec=new TextDecoder();let buf='';
+  while(true){
+    const{value,done}=await reader.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n');buf=lines.pop();
+    for(const line of lines){
+      const l=line.trim();if(!l.startsWith('data:'))continue;
+      const d=l.slice(5).trim();if(!d||d==='[DONE]')continue;
+      try{handle(d);}catch(e){if(!(e instanceof SyntaxError))throw e;}
+    }
+  }
+}
+
+/* CLEAR CHAT */
+E.clearBtn.addEventListener('click',()=>{
+  if(!E.chatScroll.querySelector('.msg-group'))return;
+  if(!confirm('清空所有对话？'))return;
+  E.chatScroll.innerHTML='';
+  const z=document.createElement('div');z.className='chat-zero';z.id='chatZero';
+  z.innerHTML='対話已清空<br>按 <span class="k">S</span> 重新开始';
+  E.chatScroll.appendChild(z);
+  chatMsgCount=0;E.chatBadge.textContent=0;
+  currentShot=null;
+  E.shotStrip.innerHTML='<div class="shot-empty-txt">按 <span style="font-family:var(--mono);color:var(--red)">S</span> 截取当前画面，截图将附加到下一条消息</div>';
+});
+
+/* NOTES */
+let saveTimer;
+E.notes.value=ls.get('notes')||'';updateNoteBadge();
+function updateNoteBadge(){const n=E.notes.value.length;E.noteBadge.textContent=n<1000?n:(n/1000).toFixed(1)+'k';}
+E.notes.addEventListener('input',()=>{
+  E.saveLabel.textContent='保存中…';updateNoteBadge();clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{ls.set('notes',E.notes.value);E.saveLabel.textContent='已保存';},500);
+});
+function appendNote(text){
+  const ts=new Date().toLocaleString('ja-JP',{hour12:false});
+  E.notes.value+=`\n\n---\n### ${ts}\n\n${text}\n`;
+  ls.set('notes',E.notes.value);updateNoteBadge();E.saveLabel.textContent='已保存';
+  toast('已加入笔记','ok');
+}
+E.exportBtn.addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([E.notes.value||''],{type:'text/markdown;charset=utf-8'}));
+  a.download=`学習メモ_${new Date().toISOString().slice(0,10)}.md`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+E.clearNotesBtn.addEventListener('click',()=>{if(!E.notes.value||!confirm('清空所有笔记？'))return;E.notes.value='';ls.set('notes','');updateNoteBadge();});
+
+/* HOTKEYS */
+const inInput=el=>el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable);
+window.addEventListener('keydown',e=>{
+  if(inInput(e.target))return;
+  if(e.key==='s'||e.key==='S'){e.preventDefault();takeShot();}
+  else if(e.key===' '){e.preventDefault();if(E.video.src)E.video.paused?E.video.play():E.video.pause();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();if(E.video.src)E.video.currentTime=Math.max(0,E.video.currentTime-5);}
+  else if(e.key==='ArrowRight'){e.preventDefault();if(E.video.src)E.video.currentTime=Math.min(E.video.duration||0,E.video.currentTime+5);}
+  else if(e.key==='\\'){e.preventDefault();setCollapsed(!E.rightPanel.classList.contains('collapsed'));}
+  else if(e.key==='0'&&(e.ctrlKey||e.metaKey)){e.preventDefault();resetZoom();toast('已重置缩放');}
+});
+</script>
+</body>
+</html>
